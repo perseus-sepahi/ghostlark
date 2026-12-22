@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds Ghostlark for macOS, signs it with Developer ID (Xcode cloud-managed signing, so no local
 # Developer ID certificate is needed), notarizes it with Apple and staples the ticket.
-# Output: release/Ghostlark-mac.zip, which opens on any Mac without a Gatekeeper warning.
+# Output: release/Ghostlark-mac.zip, which opens on any Apple silicon Mac without a Gatekeeper warning.
 #
 # One-time setup:
 #   1. Xcode > Settings > Accounts: sign in with the Apple ID of the paid developer team.
@@ -36,6 +36,9 @@ xcodebuild -exportArchive -archivePath "$WORK/Ghostlark.xcarchive" -exportPath "
 
 APP="$WORK/export/Ghostlark.app"
 codesign --verify --deep --strict "$APP"
+for BIN in "$APP/Contents/MacOS/Ghostlark" "$APP/Contents/Resources/sing-box"; do
+  [ "$(lipo -archs "$BIN")" = arm64 ] || { echo "$BIN must be arm64 only"; exit 1; }
+done
 codesign -dvv "$APP/Contents/Resources/sing-box" 2>&1 | grep -q "Developer ID Application" \
   || { echo "embedded sing-box is not Developer ID signed"; exit 1; }
 
